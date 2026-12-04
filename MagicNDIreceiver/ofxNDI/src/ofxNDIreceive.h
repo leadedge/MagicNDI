@@ -146,6 +146,8 @@ public:
 	// The received video frame is held in ofxReceive class.
 	// Use the video frame data pointer externally with GetVideoData()
 	// For success, the video frame must be freed with FreeVideoData().
+	//
+	bool ReceiveImage();
 	// - width | received image width
 	// - height | received image height
 	bool ReceiveImage(unsigned int &width, unsigned int &height);
@@ -352,7 +354,6 @@ private:
 	const NDIlib_source_t* FindGetSources(NDIlib_find_instance_t p_instance,
 		uint32_t* p_no_sources,
 		uint32_t timeout_in_ms);
-
 
 };
 

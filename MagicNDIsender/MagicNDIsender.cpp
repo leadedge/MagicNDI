@@ -1,26 +1,11 @@
 //
-// Magic Module Development Kit (MDK) v2.3
-// Copyright (c) 2012-2020 Color & Music, LLC.  All rights reserved.
-//
-// The MDK is provided "as is" without any express or implied warranty
-// of any kind, oral or written, including warranties of merchantability,
-// fitness for any particular purpose, non-infringement, information
-// accuracy, integration, interoperability, or quiet enjoyment.  In no
-// event shall Color & Music, LLC or its suppliers be liable for any
-// damages whatsoever (including, without limitation, damages for loss
-// of profits, business interruption, loss of information, or physical
-// damage to hardware or storage media) arising out of the use of, misuse
-// of, or inability to use the MDK, your reliance on any content in the
-// MDK, or from the modification, alteration or complete discontinuance
-// of the MDK, even if Color & Music, LLC has been advised of the
-// possibility of such damages.
-
 // =======================================================================================
 //
 //		MagicNDIsender
 //
 //		Module plugin for Magic https://magicmusicvisuals.com/
 //		Using the Magic MDK
+//		Copyright (C) 2012-2026 Color & Music, LLC. All rights reserved.
 //
 //		Using the NDI SDK to send frames over a network https://ndi.video
 //		And send class files from ofxNDI Openframeworks addon https://github.com/leadedge/ofxNDI
@@ -42,7 +27,7 @@
 //
 //	Revisions :
 //
-//	11.08.18	- Create constructor for initialization
+// 11.08.18		- Create constructor for initialization
 //				  Change FindSenders in ofxReceive class to return true for network change
 //				  Change logic of sender discovery to skip the section if no network change
 //				  Change static data for combobox to char array
@@ -131,8 +116,17 @@
 // 16.05.26		- Set all fbo pixels opaque in FlipTexture
 //				  Rebuild with latest ofxNDI - NDI 6.3.1.0 x64/MT
 //				  Version 1.026
+// 03.12.26		- Set #define USE_MDK2 to use Magic MDK Version 2
+//				  Default Magic MDK Version 3
+// 04.12.26		- Rebuild with latest ofxNDI 2.004.000 - NDI 6.4.2.0 x64/MT
+//				  Use updated SpoutGLextensions with #define standaloneExtensions
+//				  Rebuild both V3 and V2 versions for distribution
+//				  Version 1.027
 //
 // =======================================================================================
+
+// Enable this to use MDK version 2 instead of version 3
+// #define USE_MDK2
 
 // Suppress warnings because the OpenGL functions can't be changed
 #pragma warning(disable : 26482) // Only index into arrays using constant expressions
@@ -147,12 +141,20 @@
 #include <gl/gl.h>
 #pragma comment(lib, "OpenGL32.Lib")
 
+#ifdef USE_MDK2
+#include "MagicModuleV2.h"
+#else
 #include "MagicModule.h"
+#endif
+
 #include "ofxNDIsend.h"
 #include "ofxNDIutils.h" // for SSE CopyImage function
-// Spout extensions (with standaloneExtensions define)
-#include "SpoutGL\SpoutGLextensions.h"
+#include "SpoutGL\SpoutGLextensions.h" // Spout extensions (with standaloneExtensions define)
 #include "SpoutGL\YuvShaders.h" // Compute shaders
+
+// List for the fps combo box
+static char fpsCharList[40]{ "23.976\n24\n25\n29.970\n30\n50\n59.940\n60"};
+static char fpsvalue[8]={"60"}; // Default
 
 // Convenience definitions
 #define PARAM_SenderName 0
@@ -184,12 +186,14 @@ public:
 	MagicNDIsenderModule() {
 		
 		// Console window for debugging
+		//
 		/*
 		FILE* pCout;
 		AllocConsole();
 		freopen_s(&pCout, "CONOUT$", "w", stdout);
 		printf("MagicNDIsender\n");
 		*/
+		
 		SenderName[0] = 0;
 		UserSenderName[0] = 0; // sender is created when the user enters a name
 		m_Width = 0;
@@ -347,13 +351,10 @@ public:
 		}
 	}
 
+	// fixedParamValueChanged() is called when a user edits a value in the module GUI,
+	// or when a project is loaded. It should return false if newValue is invalid somehow
+	// (can't load file, value out of range, etc.).
 	bool fixedParamValueChanged(const int whichParam, const char* newValue) {
-		
-		if (!newValue)
-			return false;
-
-		if(newValue[0] == 0)
-			return false;
 
 		int iValue = atoi(newValue);
 
@@ -366,12 +367,33 @@ public:
 
 			// NDI sender fps
 			case PARAM_Fps:
-				m_frate_N = (int)(atof(newValue) * 1000.0);
-				m_frate_D = 1000;
-				if (bClock) {
-					ndisender.SetFrameRate(m_frate_N, m_frate_D);
-					if (ndisender.SenderCreated())
-						ndisender.UpdateSender(m_Width, m_Height);
+				{
+					// Default fpsvalue "60"
+					if (newValue && newValue[0] != 0)
+						strcpy_s(fpsvalue, 8, newValue);
+
+					if (strcmp(fpsvalue, "23.976") == 0) {
+						m_frate_N = 24000;
+						m_frate_D = 1001;
+					}
+					else if (strcmp(fpsvalue, "29.970") == 0) {
+						m_frate_N = 30000;
+						m_frate_D = 1001;
+					}
+					else if (strcmp(fpsvalue, "59.940") == 0) {
+						m_frate_N = 60000;
+						m_frate_D = 1001;
+					}
+					else {
+						m_frate_N = (int)atof(fpsvalue);
+						m_frate_D = 1;
+					}
+					if (bClock && UserSenderName[0]) {
+						// Clock video and sender selected
+						ndisender.SetFrameRate(m_frate_N, m_frate_D);
+						if (ndisender.SenderCreated())
+							ndisender.UpdateSender(m_Width, m_Height);
+					}
 				}
 				break;
 
@@ -391,7 +413,7 @@ public:
 				bClock = (iValue == 1);
 				ndisender.SetClockVideo(bClock);
 				if (!bClock) {
-					// default to 60 fps
+					// Default to 60 fps
 					ndisender.SetFrameRate(60000, 1000);
 				}
 				else {
@@ -452,7 +474,7 @@ public:
 
 	const char *getHelpText() {
 
-		hlp = "  Magic NDI Sender - Vers 1.026\n"
+		hlp = "  Magic NDI Sender - Vers 1.027\n"
 			"  https://github.com/leadedge/MagicNDI\n"
 			"  Sends textures to NDI Receivers\n\n"
 			"    Sender : sender name\n"
@@ -461,11 +483,19 @@ public:
 			"    Async : asynchronous sending\n"
 			"    Buffering : use OpenGL pixel buffering\n"
 			"    YUV : Send YUV data (default RGBA)\n\n"
+			"  Importantly, if 'Clock video' and 'Fps' are\n"
+			"  both selected, Asynchronous sending should\n"
+			"  be used or Magic itself is clocked at this rate.\n\n"
 			"  Lynn Jarvis 2018-2026\n  https://spout.zeal.co \n"
 			"  ofxNDI Version ";
 		hlp += ofxNDIutils::GetVersion(); hlp += "\n";
+#ifdef USE_MDK2
 		hlp += "  For Magic MDK Version 2.3\n"
-			   "  2012-2020 Color & Music, LLC.\n"
+		"  2012-2020 Color & Music, LLC.\n"
+#else
+		hlp += "  For Magic MDK Version 3.0\n"
+		"  2012-2026 Magic Music Visuals.\n"
+#endif			   
 			   "  NDI https://ndi.video\n"
 			   "  Version : ";
 			  // Get NewTek library (dll) version number
@@ -483,18 +513,18 @@ protected:
 	// Initialize variables in constructor
 
 	ofxNDIsend ndisender;
-	char UserSenderName[256];
-	char SenderName[256];
-	unsigned int m_Width;
-	unsigned int m_Height;
-	int m_frate_N; // default 60 fps
-	int m_frate_D;
+	char UserSenderName[256]{};
+	char SenderName[256]{};
+	unsigned int m_Width = 0;
+	unsigned int m_Height = 0;
+	int m_frate_N = 60000; // default 60 fps
+	int m_frate_D = 1000;
 	bool bYUV;
 	bool bClock;
 	bool bBuffer;
 	bool bAsync;
 	unsigned char* spout_buffer;
-	GLuint m_pbo[3];
+	GLuint m_pbo[3]{};
 	int PboIndex;
 	int NextPboIndex;
 	GLuint m_fbo;
@@ -793,7 +823,7 @@ const MagicModuleSettings MagicNDIsenderModule::settings = MagicModuleSettings(N
 
 const MagicModuleParam MagicNDIsenderModule::params[NumParams] ={
 	MagicModuleParam("Sender", NULL, NULL, NULL, MVT_STRING, MWT_TEXTBOX, true, "Sender name"),
-	MagicModuleParam("Fps", NULL, NULL, NULL, MVT_STRING, MWT_TEXTBOX, true, "Set frame rate"),
+	MagicModuleParam("Fps", NULL, NULL, NULL, MVT_STRING, MWT_COMBOBOX, true, "Set frame rate", fpsCharList),
 	MagicModuleParam("Clock video", "1", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, "If fps is set, the output rate is clocked to the fps value"),
 	MagicModuleParam("Async", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, "Can improve performance because NDI buffers the output frames and does not wait for the last frame to be finished"),
 	MagicModuleParam("Buffering", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, "Activate OpenGL pixel buffering of texture to pixel conversion. Disable for insufficent memory."),

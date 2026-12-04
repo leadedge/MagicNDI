@@ -68,9 +68,22 @@
 //			28.09.24	- SpoutGLextensions.h - add #define GL_TEXTURE_SWIZZLE_RGBA
 //			22.10.24	- Add glIsMemoryObjectEXT, glCreateBuffers
 //			25.03.25	- ExtLog - changed "standalone" to "standaloneExtensions"
+//			07.08.25	- SpoutGLextensions.h - add #define GL_FRAMEBUFFER_UNDEFINED
+//						  Correct glTextureStorageMem2DEXT
+//			30.08.25	- Add GL_HANDLE_TYPE_D3D11_IMAGE_KMT_EXT
+//			02.09.25	- Add GL_HANDLE_TYPE_OPAQUE_IMAGE_KMT_EXT
+//			09.09.25	- Correct glGetInternalFormativ to glGetInternalformativ
+//						  Define GL_BGRA8_EXT
+//			15.09.25	- Add GL_TEXTURE_SWIZZLE_R, G, B
+//			16.09-25	- SpoutGLextensions.h - add #include <cstdint> for MingW
+//			27.04.26	- SpoutGLextensions.h - Move glCreateTextures and glTextureStorage2D
+//						  from "context" to "memory"
+//			22.05.26	- SpoutGLextensions.h - add UNDEF defines for all extension types
+//  Version 2.007.018
+//			02.12.26	- Add glBufferSubData, glBindBufferBase
 //
 /*
-	Copyright (c) 2014-2025, Lynn Jarvis. All rights reserved.
+	Copyright (c) 2014-2026, Lynn Jarvis. All rights reserved.
 
 	Redistribution and use in source and binary forms, with or without modification, 
 	are permitted provided that the following conditions are met:
@@ -97,6 +110,7 @@
 
 #ifndef USE_GLEW
 
+#ifdef USE_GLDX_EXTENSIONS
 // GL/DX extensions
 // https://registry.khronos.org/OpenGL/extensions/NV/WGL_NV_DX_interop.txt
 // https://registry.khronos.org/OpenGL/extensions/NV/WGL_NV_DX_interop2.txt
@@ -107,6 +121,7 @@ PFNWGLDXLOCKOBJECTSNVPROC				wglDXLockObjectsNV				= NULL;
 PFNWGLDXUNLOCKOBJECTSNVPROC				wglDXUnlockObjectsNV			= NULL;
 PFNWGLDXCLOSEDEVICENVPROC				wglDXCloseDeviceNV				= NULL;
 PFNWGLDXUNREGISTEROBJECTNVPROC			wglDXUnregisterObjectNV			= NULL;
+#endif
 
 // FBO extensions
 #ifdef USE_FBO_EXTENSIONS
@@ -133,7 +148,7 @@ glRenderbufferStorageEXTPROC			glRenderbufferStorageEXT		= NULL;
 // FBO blit extensions
 glBlitFramebufferEXTPROC				glBlitFramebufferEXT			= NULL;
 
-#ifdef USE_FBO_EXTENSIONS
+#ifdef USE_SWAP_EXTENSIONS
 // OpenGL sync control extensions
 PFNWGLSWAPINTERVALEXTPROC				wglSwapIntervalEXT				= NULL;
 PFNWGLGETSWAPINTERVALEXTPROC			wglGetSwapIntervalEXT			= NULL;
@@ -145,19 +160,23 @@ glGenBuffersPROC						glGenBuffers					= NULL;
 glDeleteBuffersPROC						glDeleteBuffers					= NULL;
 glBindBufferPROC						glBindBuffer					= NULL;
 glBufferDataPROC						glBufferData					= NULL;
+glBufferSubDataPROC						glBufferSubData					= NULL;
 glBufferStoragePROC						glBufferStorage					= NULL;
 glMapBufferPROC							glMapBuffer						= NULL;
 // https://www.khronos.org/registry/OpenGL-Refpages/gl4/html/glMapBufferRange.xhtml
 glMapBufferRangePROC					glMapBufferRange				= NULL;
 glUnmapBufferPROC						glUnmapBuffer					= NULL;
 glGetBufferParameterivPROC				glGetBufferParameteriv			= NULL;
-// Could be separated
+#endif
+
+// SYNC objects
+#ifdef USE_SYNC_EXTENSIONS
 glGetTextureParameterivPROC             glGetTextureParameteriv         = NULL;
 glClientWaitSyncPROC					glClientWaitSync				= NULL;
 glDeleteSyncPROC						glDeleteSync					= NULL;
 glFenceSyncPROC							glFenceSync						= NULL;
-
 #endif
+
 
 //-------------------
 // Copy extensions
@@ -165,13 +184,14 @@ glFenceSyncPROC							glFenceSync						= NULL;
 //-------------------
 #ifdef USE_COPY_EXTENSIONS
 PFNGLCOPYIMAGESUBDATAPROC glCopyImageSubData = NULL;
-glGetInternalFormativPROC glGetInternalFormativ = NULL;
+glGetInternalformativPROC glGetInternalformativ = NULL;
 #endif
 
 //---------------------------
 // Compute shader extensions
 // Disable for Processing library (JSpoutLib)
 //---------------------------
+#ifdef USE_COMPUTE_EXTENSIONS
 glCreateProgramPROC		 glCreateProgram    = NULL;
 glCreateShaderPROC       glCreateShader     = NULL;
 glShaderSourcePROC       glShaderSource     = NULL;
@@ -193,9 +213,12 @@ glActiveTexturePROC      glActiveTexture    = NULL;
 glUniform1iPROC          glUniform1i        = NULL;
 glUniform1fPROC          glUniform1f        = NULL;
 glGetUniformLocationPROC glGetUniformLocation = NULL;
-glTextureStorage2DPROC   glTextureStorage2D  = NULL;
-glCreateTexturesPROC     glCreateTextures    = NULL;
+#endif
 
+//---------------------------
+// OpenGL memory extensions
+//---------------------------
+#ifdef USE_MEMORY_EXTENSIONS
 glCreateMemoryObjectsEXTPROC        glCreateMemoryObjectsEXT = NULL;
 glDeleteMemoryObjectsEXTPROC        glDeleteMemoryObjectsEXT = NULL;
 glTexStorageMem2DEXTPROC            glTexStorageMem2DEXT = NULL;
@@ -207,12 +230,17 @@ glGetMemoryObjectParameterivEXTPROC glGetMemoryObjectParameterivEXT = NULL;
 glIsMemoryObjectEXTPROC             glIsMemoryObjectEXT = NULL;
 glCreateBuffersPROC                 glCreateBuffers = NULL;
 glBindBufferBasePROC                glBindBufferBase = NULL;
-
+glCreateTexturesPROC                glCreateTextures = NULL;
+glTextureStorage2DPROC              glTextureStorage2D = NULL;
+#endif
 
 //---------------------------
 // Context creation extension
 //---------------------------
+#ifdef USE_CONTEXT_EXTENSION
 PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB = NULL;
+#endif
+
 
 #endif
 
@@ -221,15 +249,16 @@ PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB = NULL;
 //
 bool loadInteropExtensions() {
 
-#ifdef USE_GLEW
+#ifdef USE_GLDX_EXTENSIONS
+
+	#ifdef USE_GLEW
 	if(WGLEW_NV_DX_interop)
 		return true;
 	else
 		return false;
-#else
+	#else
 
-	// Here we provide warnings for individual extensions
-
+	// Provide warnings for individual extensions
 	wglDXOpenDeviceNV = (PFNWGLDXOPENDEVICENVPROC)wglGetProcAddress("wglDXOpenDeviceNV");
 	if(!wglDXOpenDeviceNV) {
 		ExtLog(SPOUT_EXT_LOG_WARNING, "loadInteropExtensions : wglDXOpenDeviceNV NULL");
@@ -274,6 +303,10 @@ bool loadInteropExtensions() {
 
 	return true;
 
+	#endif // USE_GLEW
+#else
+	// GL/DX extensions defined elsewhere
+	return true;
 #endif
 
 }
@@ -283,7 +316,6 @@ bool loadFBOextensions() {
 	// Here we use 'EXT_framebuffer_object'
 	// But for OpenGL version >= 3, framebuffer objects are core.
 	// Control this using the "legacyOpenGL" define in SpoutGLextensions.h
-
 	// Thanks and credit to Menno Vink of Resolume for sharing the POSTFIX code
 	
 #ifdef legacyOpenGL
@@ -343,7 +375,7 @@ bool loadFBOextensions() {
 	else {
 		return false;
 	}
-	#endif
+	#endif // USE_GLEW
 #else
 	// FBO extensions defined elsewhere
 	return true;
@@ -367,12 +399,18 @@ bool loadBLITextension() {
 
 bool loadSwapExtensions()
 {
+#ifdef USE_SWAP_EXTENSIONS
 	wglSwapIntervalEXT    = (PFNWGLSWAPINTERVALEXTPROC)wglGetProcAddress("wglSwapIntervalEXT");
 	wglGetSwapIntervalEXT = (PFNWGLGETSWAPINTERVALEXTPROC)wglGetProcAddress("wglGetSwapIntervalEXT");
 	if(wglSwapIntervalEXT == NULL || wglGetSwapIntervalEXT == NULL) {
 		return false;
 	}
 	return true;
+#else
+	// Swap extensions defined elsewhere
+	return true;
+#endif
+
 }
 
 
@@ -393,61 +431,85 @@ bool loadPBOextensions()
 	glDeleteBuffers		= (glDeleteBuffersPROC)wglGetProcAddress("glDeleteBuffers");
 	glBindBuffer	    = (glBindBufferPROC)wglGetProcAddress("glBindBuffer");
 	glBufferData	    = (glBufferDataPROC)wglGetProcAddress("glBufferData");
+	glBufferSubData		= (glBufferSubDataPROC)wglGetProcAddress("glBufferSubData");
 	glBufferStorage		= (glBufferStoragePROC)wglGetProcAddress("glBufferStorage");
 	glMapBuffer			= (glMapBufferPROC)wglGetProcAddress("glMapBuffer");
 	glMapBufferRange	= (glMapBufferRangePROC)wglGetProcAddress("glMapBufferRange");
 	glUnmapBuffer		= (glUnmapBufferPROC)wglGetProcAddress("glUnmapBuffer");
 	glGetBufferParameteriv = (glGetBufferParameterivPROC)wglGetProcAddress("glGetBufferParameteriv");
 	glGetTextureParameteriv = (glGetTextureParameterivPROC)wglGetProcAddress("glGetTextureParameteriv");
-	glClientWaitSync	= (glClientWaitSyncPROC)wglGetProcAddress("glClientWaitSync");
-	glDeleteSync		= (glDeleteSyncPROC)wglGetProcAddress("glDeleteSync");
-	glFenceSync			= (glFenceSyncPROC)wglGetProcAddress("glFenceSync");
 
-	if (glGenBuffers  != NULL && glDeleteBuffers  != NULL
-		&& glBindBuffer  != NULL && glBufferData     != NULL
-		&& glBufferStorage != NULL && glMapBuffer   != NULL
-		&& glMapBufferRange != NULL && glUnmapBuffer != NULL
-		&& glGetBufferParameteriv != NULL && glGetTextureParameteriv != NULL
-		&& glClientWaitSync != NULL && glDeleteSync != NULL && glFenceSync != NULL) {
+	if (glGenBuffers        != NULL && glDeleteBuffers  != NULL
+		&& glBindBuffer     != NULL && glBufferData     != NULL
+		&& glBufferSubData  != NULL	&& glBufferStorage  != NULL
+		&& glMapBuffer      != NULL && glMapBufferRange != NULL
+		&& glUnmapBuffer    != NULL
+		&& glGetBufferParameteriv  != NULL
+		&& glGetTextureParameteriv != NULL) {
 		return true;
 	}
 	else {
-		ExtLog(SPOUT_EXT_LOG_WARNING, "loadPBOextensions() fail");
 		return false;
 	}
-#endif
-
+	#endif  // USE_GLEW
 #else
 	// PBO extensions defined elsewhere
 	return true;
 #endif
 }
 
+bool loadSyncExtensions()
+{
+#ifdef USE_SYNC_EXTENSIONS
 
+	#ifdef USE_GLEW
+	if (GLEW_ARB_sync) // glClientWaitSync is available
+		return true;
+	else
+		return false;
+	#else
+
+	glClientWaitSync = (glClientWaitSyncPROC)wglGetProcAddress("glClientWaitSync");
+	glDeleteSync = (glDeleteSyncPROC)wglGetProcAddress("glDeleteSync");
+	glFenceSync = (glFenceSyncPROC)wglGetProcAddress("glFenceSync");
+	if (glClientWaitSync != NULL && glDeleteSync != NULL && glFenceSync != NULL) {
+		return true;
+	}
+	else {
+		return false;
+	}
+
+	#endif // USE_GLEW
+
+#else
+	// SYNC extensions defined elsewhere
+	return true;
+#endif
+
+}
 
 bool loadCopyExtensions()
 {
 
 #ifdef USE_COPY_EXTENSIONS
 
-#ifdef USE_GLEW
+	#ifdef USE_GLEW
 	if (glCopyImageSubData)
 		return true;
 	else
 		return false;
-#else
+	#else
 
 	// Copy extensions
 	glCopyImageSubData = (PFNGLCOPYIMAGESUBDATAPROC)wglGetProcAddress("glCopyImageSubData");
-	glGetInternalFormativ = (glGetInternalFormativPROC)wglGetProcAddress("glGetInternalFormativ");
-	if (glCopyImageSubData != NULL) {
+	glGetInternalformativ = (glGetInternalformativPROC)wglGetProcAddress("glGetInternalformativ");
+	if (glCopyImageSubData != NULL && glGetInternalformativ != NULL) {
 		return true;
 	}
 	else {
 		return false;
 	}
-#endif
-
+	#endif // USE_GLEW
 #else
 	// COPY extensions defined elsewhere
 	return true;
@@ -455,6 +517,55 @@ bool loadCopyExtensions()
 
 }
 
+bool loadGLmemoryExtensions() {
+
+#ifdef USE_MEMORY_EXTENSIONS
+
+	#ifdef USE_GLEW
+	if (glImportMemoryWin32HandleEXT)
+		return true;
+	else
+		return false;
+	#else
+
+	// 
+	glCreateMemoryObjectsEXT     = (glCreateMemoryObjectsEXTPROC)wglGetProcAddress("glCreateMemoryObjectsEXT");
+	glDeleteMemoryObjectsEXT     = (glDeleteMemoryObjectsEXTPROC)wglGetProcAddress("glDeleteMemoryObjectsEXT");
+	glTexStorageMem2DEXT         = (glTexStorageMem2DEXTPROC)wglGetProcAddress("glTexStorageMem2DEXT");
+	glTextureStorageMem2DEXT     = (glTextureStorageMem2DEXTPROC)wglGetProcAddress("glTextureStorageMem2DEXT");
+	glImportMemoryWin32HandleEXT = (glImportMemoryWin32HandleEXTPROC)wglGetProcAddress("glImportMemoryWin32HandleEXT");
+	glBufferStorageMemEXT        = (glBufferStorageMemEXTPROC)wglGetProcAddress("glBufferStorageMemEXT");
+	glMemoryObjectParameterivEXT = (glMemoryObjectParameterivEXTPROC)wglGetProcAddress("glMemoryObjectParameterivEXT");
+	glGetMemoryObjectParameterivEXT = (glGetMemoryObjectParameterivEXTPROC)wglGetProcAddress("glGetMemoryObjectParameterivEXT");
+	glIsMemoryObjectEXT          = (glIsMemoryObjectEXTPROC)wglGetProcAddress("glIsMemoryObjectEXT");
+	glTextureStorage2D           = (glTextureStorage2DPROC)wglGetProcAddress("glTextureStorage2D");
+	glBindBufferBase			 = (glBindBufferBasePROC)wglGetProcAddress("glBindBufferBase");
+	glCreateTextures             = (glCreateTexturesPROC)wglGetProcAddress("glCreateTextures");
+
+	if(glTextureStorage2D != NULL
+		&& glCreateTextures != NULL
+		&& glCreateMemoryObjectsEXT != NULL
+		&& glDeleteMemoryObjectsEXT != NULL
+		&& glTexStorageMem2DEXT != NULL
+		&& glTextureStorageMem2DEXT != NULL
+		&& glImportMemoryWin32HandleEXT != NULL
+		&& glBufferStorageMemEXT != NULL
+		&& glMemoryObjectParameterivEXT != NULL
+		&& glGetMemoryObjectParameterivEXT != NULL
+		&& glIsMemoryObjectEXT != NULL
+		&& glBindBufferBase != NULL)	{
+			return true;
+	}
+	else {
+		return false;
+	}
+	#endif // USE_GLEW
+#else
+	// GL memory extensions defined elsewhere
+	return true;
+#endif
+
+}
 
 bool loadComputeShaderExtensions()
 {
@@ -484,25 +595,11 @@ bool loadComputeShaderExtensions()
 	glDeleteShader     = (glDeleteShaderPROC)wglGetProcAddress("glDeleteShader");
 	glMemoryBarrier    = (glMemoryBarrierPROC)wglGetProcAddress("glMemoryBarrier");
 	glActiveTexture    = (glActiveTexturePROC)wglGetProcAddress("glActiveTexture");
+
 	glUniform1i        = (glUniform1iPROC)wglGetProcAddress("glUniform1i");
 	glUniform1f        = (glUniform1fPROC)wglGetProcAddress("glUniform1f");
 	glGetUniformLocation = (glGetUniformLocationPROC)wglGetProcAddress("glGetUniformLocation");
-	glTextureStorage2D   = (glTextureStorage2DPROC)wglGetProcAddress("glTextureStorage2D");
-	glCreateTextures     = (glCreateTexturesPROC)wglGetProcAddress("glCreateTextures");
-
-	// These could be separated
-	glCreateMemoryObjectsEXT     = (glCreateMemoryObjectsEXTPROC)wglGetProcAddress("glCreateMemoryObjectsEXT");
-	glDeleteMemoryObjectsEXT     = (glDeleteMemoryObjectsEXTPROC)wglGetProcAddress("glDeleteMemoryObjectsEXT");
-	glTexStorageMem2DEXT         = (glTexStorageMem2DEXTPROC)wglGetProcAddress("glTexStorageMem2DEXT");
-	glTextureStorageMem2DEXT     = (glTextureStorageMem2DEXTPROC)wglGetProcAddress("glTexStorageMem2DEXT");
-	glImportMemoryWin32HandleEXT = (glImportMemoryWin32HandleEXTPROC)wglGetProcAddress("glImportMemoryWin32HandleEXT");
-	glBufferStorageMemEXT        = (glBufferStorageMemEXTPROC)wglGetProcAddress("glBufferStorageMemEXT");
-	glMemoryObjectParameterivEXT = (glMemoryObjectParameterivEXTPROC)wglGetProcAddress("glMemoryObjectParameterivEXT");
-	glGetMemoryObjectParameterivEXT = (glGetMemoryObjectParameterivEXTPROC)wglGetProcAddress("glGetMemoryObjectParameterivEXT");
-	glIsMemoryObjectEXT          = (glIsMemoryObjectEXTPROC)wglGetProcAddress("glIsMemoryObjectEXT");
-	glCreateBuffers              = (glCreateBuffersPROC)wglGetProcAddress("glCreateBuffers");
-	glBindBufferBase             = (glBindBufferBasePROC)wglGetProcAddress("glBindBufferBase");
-
+	
 	if(glCreateProgram != NULL
 		&& glCreateShader != NULL
 		&& glShaderSource != NULL
@@ -523,29 +620,35 @@ bool loadComputeShaderExtensions()
 		&& glUniform1f != NULL
 		&& glDeleteShader != NULL
 		&& glMemoryBarrier != NULL
-		&& glGetUniformLocation != NULL
-		&& glTextureStorage2D != NULL
-		&& glCreateTextures != NULL
-		// For testing - could be separated
-		&& glCreateMemoryObjectsEXT != NULL
-		&& glDeleteMemoryObjectsEXT != NULL
-		&& glTexStorageMem2DEXT != NULL
-		&& glTextureStorageMem2DEXT != NULL
-		&& glImportMemoryWin32HandleEXT != NULL
-		&& glBufferStorageMemEXT != NULL
-		&& glMemoryObjectParameterivEXT != NULL
-		&& glGetMemoryObjectParameterivEXT != NULL
-		&& glIsMemoryObjectEXT != NULL
-		&& glCreateBuffers != NULL
-		&& glBindBufferBase != NULL) {
+		&& glGetUniformLocation != NULL) {
 			return true;
 	}
 	else {
-		printf("loadComputeShaderExtensions failed\n");
+		if (glCreateProgram == NULL) printf("glCreateProgram NULL\n");
+		if (glCreateShader == NULL) printf("glCreateShader NULL\n");
+		if (glShaderSource == NULL) printf("glShaderSource NULL\n");
+		if (glCompileShader == NULL) printf("glCompileShader NULL\n");
+		if (glAttachShader == NULL) printf("glAttachShader NULL\n");
+		if (glLinkProgram == NULL) printf("glLinkProgram NULL\n");
+		if (glGetProgramiv == NULL) printf("glGetProgramiv NULL\n");
+		if (glGetProgramInfoLog == NULL) printf("glGetProgramInfoLog NULL\n");
+		if (glGetShaderInfoLog == NULL) printf("glGetShaderInfoLog NULL\n");
+		if (glGetIntegeri_v == NULL) printf("glGetIntegeri_v NULL\n");
+		if (glDetachShader == NULL) printf("glDetachShader NULL\n");
+		if (glUseProgram == NULL) printf("glUseProgram NULL\n");
+		if (glBindImageTexture == NULL) printf("glBindImageTexture NULL\n");
+		if (glDispatchCompute == NULL) printf("glDispatchCompute NULL\n");
+		if (glDeleteProgram == NULL) printf("glDeleteProgram NULL\n");
+		if (glActiveTexture == NULL) printf("glActiveTexture NULL\n");
+		if (glUniform1i == NULL) printf("glUniform1i NULL\n");
+		if (glUniform1f == NULL) printf("glUniform1f NULL\n");
+		if (glDeleteShader == NULL) printf("glDeleteShader NULL\n");
+		if (glMemoryBarrier == NULL) printf("glMemoryBarrier NULL\n");
+		if (glGetUniformLocation == NULL) printf("glGetUniformLocation NULL\n");
+
 		return false;
 	}
-#endif
-
+	#endif // USE_GLEW
 #else
 	// Compute shader extensions defined elsewhere
 	return true;
@@ -563,12 +666,12 @@ bool loadContextExtension()
 		return true;
 	}
 
-#ifdef USE_GLEW
+	#ifdef USE_GLEW
 	if (wglCreateContextAttribsARB)
 		return true;
 	else
 		return false;
-#else
+	#else
 
 	// Context creation extension
 	wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC)wglGetProcAddress("wglCreateContextAttribsARB");
@@ -579,8 +682,7 @@ bool loadContextExtension()
 	else {
 		return false;
 	}
-#endif
-
+	#endif // USE_GLEW
 #else
 	// Context creation extension defined elsewhere
 	return true;
@@ -591,7 +693,9 @@ bool loadContextExtension()
 
 bool InitializeGlew()
 {
+
 #ifdef USE_GLEW
+
 	HGLRC glContext;
 	GLenum glew_error;
 
@@ -638,9 +742,9 @@ unsigned int loadGLextensions() {
 		return 0;
 	}
 
-#ifdef USE_GLEW
+	#ifdef USE_GLEW
 	InitializeGlew(); // probably needs failure check
-#endif
+	#endif
 
 	// Check for FBO extensions - no use continuing without them
 	if (loadFBOextensions()) {
@@ -673,11 +777,25 @@ unsigned int loadGLextensions() {
 		ExtLog(SPOUT_EXT_LOG_WARNING, "loadGLextensions : loadPBOextensions fail");
 	}
 
+	if (loadSyncExtensions()) {
+		caps |= GLEXT_SUPPORT_SYNC;
+	}
+	else {
+		ExtLog(SPOUT_EXT_LOG_WARNING, "loadGLextensions : loadSyncExtensions fail");
+	}
+
 	if (loadCopyExtensions()) {
 		caps |= GLEXT_SUPPORT_COPY;
 	}
 	else {
 		ExtLog(SPOUT_EXT_LOG_WARNING, "loadGLextensions : loadCopyExtensions fail");
+	}
+
+	if (loadGLmemoryExtensions()) {
+		caps |= GLEXT_SUPPORT_GLMEMORY;
+	}
+	else {
+		ExtLog(SPOUT_EXT_LOG_WARNING, "loadGLextensions : loadGLmemoryExtensions fail");
 	}
 
 	if (loadComputeShaderExtensions()) {
@@ -703,7 +821,7 @@ unsigned int loadGLextensions() {
 	}
 
 	// Find out whether bgra extensions are supported at compile and runtime
-#ifdef GL_EXT_bgra
+	#ifdef GL_EXT_bgra
 	//
 	// "isExtensionSupported" code yet to be fully tested for
 	// various compilers, operating systems and environments.
@@ -712,7 +830,7 @@ unsigned int loadGLextensions() {
 	if (isExtensionSupported("GL_EXT_bgra")) {
 		caps |= GLEXT_SUPPORT_BGRA;
 	}
-#endif
+	#endif
 
 	return caps;
 
@@ -795,7 +913,7 @@ void ExtLog(ExtLogLevel level, const char* format, ...)
 	va_start(args, format);
 
 #ifdef standaloneExtensions
-	char currentLog[512]={};
+	char currentLog[512]{};
 	vsprintf_s(currentLog, 512, format, args);
 	std::string logstring;
 	logstring = "SpoutGLextensions : ";

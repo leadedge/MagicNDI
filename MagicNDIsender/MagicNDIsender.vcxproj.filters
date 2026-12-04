@@ -12,7 +12,10 @@
       <Filter>ofxNDI</Filter>
     </ClCompile>
     <ClCompile Include="SpoutGL\SpoutGLextensions.cpp">
-      <Filter>SpoutGL</Filter>
+      <Filter>Spout</Filter>
+    </ClCompile>
+    <ClCompile Include="SpoutGL\YuvShaders.cpp">
+      <Filter>Spout</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -22,12 +25,11 @@
     <Filter Include="Includes">
       <UniqueIdentifier>{a2f2be27-5198-48b5-9edb-9cd97c086604}</UniqueIdentifier>
     </Filter>
-    <Filter Include="SpoutGL">
+    <Filter Include="Spout">
       <UniqueIdentifier>{12b1ad0e-cb9c-4873-a854-1e3f6858366f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="MagicModule.h" />
     <ClInclude Include="ofxNDI\src\ofxNDIsend.h">
       <Filter>ofxNDI</Filter>
     </ClInclude>
@@ -38,10 +40,13 @@
       <Filter>ofxNDI</Filter>
     </ClInclude>
     <ClInclude Include="SpoutGL\SpoutGLextensions.h">
-      <Filter>SpoutGL</Filter>
+      <Filter>Spout</Filter>
     </ClInclude>
     <ClInclude Include="ofxNDI\src\ofxNDIplatforms.h">
       <Filter>ofxNDI</Filter>
+    </ClInclude>
+    <ClInclude Include="SpoutGL\YuvShaders.h">
+      <Filter>Spout</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

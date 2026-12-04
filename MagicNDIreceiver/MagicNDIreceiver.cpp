@@ -1,26 +1,11 @@
 //
-// Magic Module Development Kit (MDK) v2.13
-// Copyright (c) 2012-2020 Color & Music, LLC.  All rights reserved.
-//
-// The MDK is provided "as is" without any express or implied warranty
-// of any kind, oral or written, including warranties of merchantability,
-// fitness for any particular purpose, non-infringement, information
-// accuracy, integration, interoperability, or quiet enjoyment.  In no
-// event shall Color & Music, LLC or its suppliers be liable for any
-// damages whatsoever (including, without limitation, damages for loss
-// of profits, business interruption, loss of information, or physical
-// damage to hardware or storage media) arising out of the use of, misuse
-// of, or inability to use the MDK, your reliance on any content in the
-// MDK, or from the modification, alteration or complete discontinuance
-// of the MDK, even if Color & Music, LLC has been advised of the
-// possibility of such damages.
-
 // =======================================================================================
 //
 //		MagicNDIreceiver
 //
 //		Module plugin for Magic https://magicmusicvisuals.com/
 //		Using the Magic MDK
+//		Copyright (C) 2012-2026 Color & Music, LLC. All rights reserved.
 //
 //		Using the NDI SDK to send frames over a network https://ndi.video
 //		And send class files from ofxNDI Openframeworks addon https://github.com/leadedge/ofxNDI
@@ -125,10 +110,24 @@
 //				  Add compute shaders for YUV to RGBA conversions
 //				  Confirm that LoadTexturePixels is slower than glTexSubImage2D
 //				  Version 1.025
-// 16.05.25		- Rebuild with latest ofxNDI -  NDI 6.3.1.0 x64/MT
+// 16.05.25		- Rebuild with latest ofxNDI - NDI 6.3.1.0 x64/MT
 //				  Version 1.026
+// 21.05.25		- PARAM_SenderName
+//			        Refresh the NDI sources
+//			        Break for a different name
+//				  glInit - set receiver preferred format
+// 03.12.26		- Set #define USE_MDK2 to use Magic MDK Version 2
+//				  Default Magic MDK Version 3
+// 04.12.26		- Remove Aspect option - always draw fitted to the viewport
+//				  Rebuild with latest ofxNDI 2.004.000 - NDI 6.4.2.0 x64/MT
+//				  Use updated SpoutGLextensions with #define standaloneExtensions
+//				  Rebuild both V3 and V2 versions for distribution
+//				  Version 1.027
 //
 // =======================================================================================
+
+// Enable this to use MDK version 2 instead of version 3
+// #define USE_MDK2
 
 // Suppress warnings because the OpenGLfunctions can't be changed
 #pragma warning(disable : 26482) // Only index into arrays using constant expressions
@@ -159,10 +158,14 @@
 #include <gl/gl.h>
 #pragma comment(lib, "OpenGL32.Lib")
 
+#ifdef USE_MDK2
+#include "MagicModuleV2.h"
+#else
 #include "MagicModule.h"
+#endif
+
 #include "ofxNDIreceive.h"
-// Spout extensions (with standaloneExtensions define)
-#include "SpoutGL\SpoutGLextensions.h"
+#include "SpoutGL\SpoutGLextensions.h" // Spout extensions (with standaloneExtensions define)
 #include "SpoutGL\YuvShaders.h" // Compute shaders
 
 // Name list for the combo box
@@ -174,13 +177,20 @@ static bool bYUV = false; // YUV/RGBA preference
 yuvShaders shaders; // Compute shaders
 
 // Convenience definitions
+#ifdef USE_MDK2
 #define PARAM_SenderName  0
 #define PARAM_Aspect      1
 #define PARAM_Lowres      2
 #define PARAM_YUV         3
-
 // Number of parameters
 #define NumParams 4
+#else
+#define PARAM_SenderName  0
+#define PARAM_Lowres      1
+#define PARAM_YUV         2
+// Number of parameters
+#define NumParams 3
+#endif
 
 // For OpenGL
 #ifndef GL_CLAMP_TO_EDGE
@@ -197,10 +207,10 @@ class MagicNDIreceiverModule : public MagicModule
 public:
 
 	MagicNDIreceiverModule() {
-		
+
+		/*
 		// For debugging
 		// Console window so printf works
-		/*
 		FILE* pCout;
 		AllocConsole();
 		freopen_s(&pCout, "CONOUT$", "w", stdout);
@@ -217,7 +227,9 @@ public:
 		bInitialized = false; // not initialized yet
 		bStarted = false; // not started yet
 		bNewContext = false; // no OpenGL context yet
+#ifdef USE_MDK2
 		bAspect = false; // do not preserve aspect ratio of received texture in draw
+#endif
 		bLowres = false; // do not use low bandwidth receiving mode
 		bYUV = false; // Prefer BGRA by default
 		hlp.reserve(1024); // reserve instead of allocate on the stack
@@ -252,8 +264,13 @@ public:
 			if(bYUV)
 				InitTexture(yuvTexture, GL_RGBA, senderWidth/2, senderHeight);
 			InitTexture(myTexture, GL_RGBA, senderWidth, senderHeight);
-
 		}
+
+		// Set receiver preferred format
+		if (bYUV)
+			receiver.SetFormat(NDIlib_recv_color_format_UYVY_RGBA);
+		else
+			receiver.SetFormat(NDIlib_recv_color_format_BGRX_BGRA);
 
 	};
 	
@@ -265,6 +282,7 @@ public:
 
 	void drawBefore(MagicUserData *userData) {
 
+		
 		unsigned int width = 0;
 		unsigned int height = 0;
 		int nsenders = 0;
@@ -284,7 +302,6 @@ public:
 
 			// Update the sender name list
 			std::string list;
-
 			if (nSenders > 0) {
 				for (int i = 0; i < nSenders; i++) {
 					
@@ -334,6 +351,7 @@ public:
 					strcpy_s(senderCharList, 2560, list.c_str());
 					bNeedsUpdating = true;
 				} // endif new list
+
 			} // endif nSenders > 0
 		} // endif network change
 
@@ -349,7 +367,8 @@ public:
 				if (receiver.ReceiveImage(width, height)) {
 
 					// Have the NDI sender dimensions changed ?
-					// (initially senderWidth and senderHeight are 0 so the buffer gets created here)
+					// (initially senderWidth and senderHeight are 0
+					// so the buffer gets created here)
 					if (senderWidth != width || senderHeight != height) {
 						senderWidth = width;
 						senderHeight = height;
@@ -397,10 +416,15 @@ public:
 				// Otherwise the connection could be down so draw the current texture 
 				// and keep waiting for it to come back.
 				if (senderWidth > 0 && senderHeight > 0 && myTexture > 0) {
+#ifdef USE_MDK2
 					DrawReceivedTexture(myTexture, GL_TEXTURE_2D,
 						senderWidth, senderHeight,
 						userData->glState->viewportWidth,
 						userData->glState->viewportHeight);
+#else
+					DrawReceivedTexture(myTexture, GL_TEXTURE_2D,
+						senderWidth, senderHeight);
+#endif
 				}
 
 			}
@@ -417,6 +441,7 @@ public:
 		bNewContext = false; // Context has been used
 
 	};
+
 
 	bool fixedParamValueChanged(const int whichParam, const char* newValue) {
 		
@@ -437,6 +462,8 @@ public:
 				startName = newValue; // set the starting name
 			}
 
+			// Refresh the NDI sources and get the sender count
+			receiver.FindSenders();
 			// Find the index of the selected name in the NDI names list
 			nSenders = receiver.GetSenderCount();
 			if (nSenders > 0) {
@@ -453,16 +480,20 @@ public:
 							senderName = name;
 							// Set the selected sender name or the old one will be used
 							receiver.SetSenderName(senderName.c_str());
+							// Break for a different name
+							break;
 						}
 					}
 				}
 			}
 			break;
 
+#ifdef USE_MDK2
 		// Aspect preserve
 		case PARAM_Aspect:
 			bAspect = (iValue == 1);
 			break;
+#endif
 
 		// Low bandwidth
 		case PARAM_Lowres:
@@ -513,14 +544,16 @@ public:
 	const char *getHelpText() {
 
 		hlp =
-			"  Magic NDI Receiver - Vers 1.026\n"
+			"  Magic NDI Receiver - Vers 1.027\n"
 			"  https://github.com/leadedge/MagicNDI\n"
 			"  Receives textures from NDI Senders\n\n"
 			"    Sender name : select sender.\n"
+#ifdef USE_MDK2
 			"    Aspect : preserve sender aspect ratio. Instead of \n"
 			"      drawing to the size of the window. It has no effect if\n"
 			"      Window > Magic window options > Graphics resolution\n"
 			"      is set to the same aspect ratio\n"
+#endif
 			"    Low bandwidth : low resolution receiving mode.\n"
 			"      A medium quality stream that takes almost no bandwidth\n"
 			"      normally about 640 pixels on the longest side.\n"
@@ -528,8 +561,13 @@ public:
 			"  Lynn Jarvis 2018-2026\n  https://spout.zeal.co \n"
 			"  ofxNDI Version ";
 		hlp += ofxNDIutils::GetVersion(); hlp += "\n";
+#ifdef USE_MDK2
 		hlp += "  For Magic MDK Version 2.3\n"
-			"  2012-2020 Color & Music, LLC.\n"
+		"  2012-2020 Color & Music, LLC.\n"
+#else
+		hlp += "  For Magic MDK Version 3.0\n"
+		"  2012-2026 Magic Music Visuals.\n"
+#endif			   
 			"  NDI https://ndi.video\n"
 			"  Version : ";
 		// Get NewTek library (dll) version number
@@ -556,8 +594,10 @@ protected:
 
 	bool bInitialized; // NDI is initialized
 	bool bStarted; // module has started
+#ifdef USE_MDK2
+	bool bAspect; // preserve aspect ratio
+#endif
 	bool bNewContext; // glInit has been called
-	bool bAspect; // preserve aspect ratio of received texture in draw
 	bool bLowres; // low bandwidth receiving mode
 	std::string hlp; // Help text
 
@@ -576,7 +616,6 @@ protected:
 		glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		// glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, spout_buffer);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 		glBindTexture(GL_TEXTURE_2D, 0);
 
@@ -616,7 +655,7 @@ protected:
 
 	}
 
-
+#ifdef USE_MDK2
 	void DrawReceivedTexture(GLuint TextureID, GLuint TextureTarget,
 		unsigned int width, unsigned int height, int viewportWidth, int viewportHeight)
 	{
@@ -676,6 +715,48 @@ protected:
 		glPopMatrix();
 	}
 };
+#else
+	void DrawReceivedTexture(GLuint TextureID, GLuint TextureTarget,
+		unsigned int width, unsigned int height)
+	{
+
+		// Invert the texture coords from DirectX to OpenGL
+		GLfloat tc[] = {
+			0.0, 1.0,
+			0.0, 0.0,
+			1.0, 0.0,
+			1.0, 1.0 };
+
+		// Always fit to the viewport
+		float vx = 1.0;
+		float vy = 1.0;
+		GLfloat verts[] = {
+			-vx,  -vy,   // bottom left
+			-vx,   vy,   // top left
+			 vx,   vy,   // top right
+			 vx,  -vy }; // bottom right
+
+		glPushMatrix();
+
+		glColor4f(1.f, 1.f, 1.f, 1.f);
+
+		glEnable(TextureTarget);
+		glBindTexture(TextureTarget, TextureID);
+
+		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+		glTexCoordPointer(2, GL_FLOAT, 0, tc);
+		glEnableClientState(GL_VERTEX_ARRAY);
+		glVertexPointer(2, GL_FLOAT, 0, verts);
+		glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+		glDisableClientState(GL_VERTEX_ARRAY);
+		glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+
+		glBindTexture(TextureTarget, 0);
+		glDisable(TextureTarget);
+		glPopMatrix();
+	}
+};
+#endif
 
 
 MagicModule *CreateInstance() {
@@ -691,7 +772,9 @@ const MagicModuleSettings MagicNDIreceiverModule::settings = MagicModuleSettings
 const MagicModuleParam MagicNDIreceiverModule::params[NumParams] = {
 
 	MagicModuleParam("Sender", NULL, NULL, NULL, MVT_STRING, MWT_COMBOBOX, true, "The NDI sender name", senderCharList),
+#ifdef USE_MDK2
 	MagicModuleParam("Aspect", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, "Preserve sender aspect ratio instead of drawing to the size of the window. It has no effect if the Magic window has the same aspect ratio"),
+#endif
 	MagicModuleParam("Low bandwidth", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, 
 	"Activate low bandwidth receiving mode. This is a medium quality stream that takes almost no bandwidth. Normally about 640 pixels on the longest side"),
 	MagicModuleParam("YUV", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, false, "Receive YUV or RGBA data\n"

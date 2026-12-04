@@ -111,6 +111,7 @@
 	24.02.26	- ReleaseSender - set pointers to null after destroy sender :
 				- pNDI_send, m_AudioData, m_audio_frame.p_data, video_frame.p_data
 				- Set m_bMetadata = false
+	16.08-26	- Add GetConnections - number of receiver connections
 
 */
 #include "ofxNDIsend.h"
@@ -121,14 +122,14 @@ ofxNDIsend::ofxNDIsend()
 	p_NDILib = nullptr;
 	pNDI_send = nullptr;
 	p_frame = nullptr;
-	m_frame_rate_N = 60000; // 60 fps default : 30000 - 29.97 fps
-	m_frame_rate_D = 1000; // 1001 - 29.97 fps
+	m_frame_rate_N = 60000;  // 60 fps default : 30000 - 29.97 fps
+	m_frame_rate_D = 1000;   // 1001 - 29.97 fps
 	m_horizontal_aspect = 1; // source aspect ratio by default
 	m_vertical_aspect = 1;
 	m_picture_aspect_ratio = 16.0f/9.0f; // Re-calculated from source aspect ratio
-	m_bProgressive = true; // progressive default
-	m_bClockVideo = true; // clock video true default
-	m_bClockAudio = false; // clock audio false default
+	m_bProgressive = true;   // progressive default
+	m_bClockVideo = true;    // clock video true default
+	m_bClockAudio = false;   // clock audio false default
 	m_bAsync = false;
 	m_bMetadata = false;
 	m_Format = NDIlib_FourCC_video_type_RGBA; // Default output format
@@ -137,14 +138,14 @@ ofxNDIsend::ofxNDIsend()
 	bSenderInitialized = false;
 
 	// Audio
-	m_bAudio = false; // No audio default
-	m_bClockAudio = false; // clock audio false default
-	m_AudioType = 0; // Default NDIlib_audio_frame_v2_t
+	m_bAudio = false;          // No audio default
+	m_bClockAudio = false;     // clock audio false default
+	m_AudioType = 0;           // Default NDIlib_audio_frame_v2_t
 	m_AudioSampleRate = 48000; // 48kHz
-	m_AudioChannels = 1; // Default mono
-	m_AudioSamples = 1602; // Default up to 1602 samples for NTSC 29.97, can be changed on the fly
+	m_AudioChannels = 1;       // Default mono
+	m_AudioSamples = 1602;     // Default up to 1602 samples for NTSC 29.97, can be changed on the fly
 	m_AudioTimecode = NDIlib_send_timecode_synthesize; // Timecode (synthesized for us !)
-	m_AudioData = nullptr; // Audio buffer
+	m_AudioData = nullptr;     // Audio buffer
 
 	// Find and load the Newtek NDI dll
     p_NDILib = libloader.Load();
@@ -422,7 +423,7 @@ bool ofxNDIsend::SendImage(const unsigned char * pixels,
 
 		if (m_bAsync) {
 			// Submit the video frame asynchronously.
-			// This means that this call will return  immediately
+			// This means that this call will return immediately
 			// and the API will "own" the memory location until there is
 			// a synchronizing event. A synchronizing event is one of : 
 			//  - NDIlib_send_send_video_async
@@ -567,6 +568,12 @@ void ofxNDIsend::ReleaseSender()
 bool ofxNDIsend::SenderCreated()
 {
 	return bSenderInitialized;
+}
+
+// Return the number of receiver connections
+int ofxNDIsend::GetConnections(uint32_t msec_timeout)
+{
+	return p_NDILib->send_get_no_connections(pNDI_send, msec_timeout);
 }
 
 // Return current sender width
@@ -875,9 +882,6 @@ bool ofxNDIsend::SendAudio()
 
 		case 1:
 		{
-			// LJ DEBUG
-			printf("audio_frame_interleaved_16s\n");
-
 			NDIlib_audio_frame_interleaved_16s_t audioframe{};
 			audioframe.sample_rate = m_audio_frame.sample_rate;
 			audioframe.no_channels = m_audio_frame.no_channels;
@@ -902,9 +906,6 @@ bool ofxNDIsend::SendAudio()
 
 		case 3:
 		{
-			// LJ DEBUG
-			printf("audio_frame_interleaved_32f\n");
-
 			NDIlib_audio_frame_interleaved_32f_t audioframe{};
 			audioframe.sample_rate = m_audio_frame.sample_rate;
 			audioframe.no_channels = m_audio_frame.no_channels;

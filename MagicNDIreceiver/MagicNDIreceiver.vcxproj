@@ -90,6 +90,9 @@
     <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" />
     <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <EnableMicrosoftCodeAnalysis>false</EnableMicrosoftCodeAnalysis>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
@@ -129,8 +132,7 @@
       <SubSystem>Windows</SubSystem>
     </Link>
     <PostBuildEvent>
-      <Command>
-      </Command>
+      <Command>copy /y /v "D:\OPENFRAMEWORKS100VS\apps\myApps\MagicNDIreceiver\Debug\MagicNDIreceiver.dll" "D:\FREEFRAMEGL\x64\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -155,8 +157,8 @@
       <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>
-      </Command>
+      <Command>copy /y /v "D:\OPENFRAMEWORKS110VS\apps\myApps\MagicNDIreceiver\Release\MagicNDIreceiver.dll" "D:\FREEFRAMEGL\Win32\"
+copy /y /v "D:\OPENFRAMEWORKS110VS\apps\myApps\MagicNDIreceiver\Release\MagicNDIreceiver.dll" "D:\OPENFRAMEWORKS110VS\apps\myApps\MagicNDIreceiver\binaries\Win32\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -180,8 +182,9 @@
       <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>
-      </Command>
+      <Command>copy /y /v "D:\OPENFRAMEWORKS123_VS2022\apps\myApps\MagicNDIreceiver\Release\MagicNDIreceiver.dll" "D:\FREEFRAMEGL\x64\"
+copy /y /v "D:\OPENFRAMEWORKS123_VS2022\apps\myApps\MagicNDIreceiver\Release\MagicNDIreceiver.dll" "D:\OPENFRAMEWORKS123_VS2022\apps\myApps\MagicNDIreceiver\binaries\"
+copy /y /v "D:\OPENFRAMEWORKS123_VS2022\apps\myApps\MagicNDIreceiver\Release\MagicNDIreceiver.dll" "D:\OPENFRAMEWORKS123_VS2022\apps\myApps\MagicNDIsender\binaries\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -190,14 +193,15 @@
     <ClCompile Include="ofxNDI\src\ofxNDIreceive.cpp" />
     <ClCompile Include="ofxNDI\src\ofxNDIutils.cpp" />
     <ClCompile Include="SpoutGL\SpoutGLextensions.cpp" />
+    <ClCompile Include="SpoutGL\YuvShaders.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="MagicModule.h" />
     <ClInclude Include="ofxNDI\src\ofxNDIdynloader.h" />
     <ClInclude Include="ofxNDI\src\ofxNDIplatforms.h" />
     <ClInclude Include="ofxNDI\src\ofxNDIreceive.h" />
     <ClInclude Include="ofxNDI\src\ofxNDIutils.h" />
     <ClInclude Include="SpoutGL\SpoutGLextensions.h" />
+    <ClInclude Include="SpoutGL\YuvShaders.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

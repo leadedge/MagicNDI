@@ -14,11 +14,14 @@ Instructions for installation are detailed there.
 1. MagicNDIsender and MagicNDIreceiver project files are for Visual studio 2022 for Windows.
    The individual projects contain all the required files. 
 2. The projects use the Magic Music Visuals Module Development Kit (MDK) 
-   If this requires updating : 
-    - [Visit the MDK download page](https://magicmusicvisuals.com/developers) and download "Magic MDK v2.2" and save to a convenient folder.
+   This has been updated to version 3 and can be downloaded from the user account
+   Download "Magic_MDK_v3.zip" and save to a convenient folder.
     - Extract the single file "MagicModule.h"
     - Copy MagicModule.h to the repository root containing either MagicNDIsender.cpp or MagicNDIreceiver.cpp.
-3. Each project contains files from the Spout2 library for OpenGL extensions. 
+3. Both projects can also be built for the previous Magic Version 2
+   by enabling the define #define USE_MDK2. The version 2 module development kit file
+   has been renamed to "MagicModuleV2.h" and is included togather with the respective source file.
+4. Each project contains files from the Spout2 library for OpenGL extensions. 
    If these files require updating : 
    - [Visit the Spout2 repository](https://github.com/leadedge/Spout2/tree/master/SPOUTSDK/SpoutGL)
    - Copy the following files to the project "SpoutGL" folder
@@ -26,13 +29,12 @@ Instructions for installation are detailed there.
 	   - SpoutGLextensions.h
 	   - YuvShaders.cpp
 	   - YuvShaders.h
-
-4. Each project contains files from the Openframeworks addon "ofxNDI". 
+5. Each project contains files from the Openframeworks addon "ofxNDI". 
    If this requires updating : 
     - [Visit the ofxNDI repository](https://github.com/leadedge/ofxNDI)
     - Click "Clone or Download", "Download ZIP" and save to a convenient folder.
     - Unzip the contents and copy the complete "ofxNDI" folder to the project "ofxNDI" folder
-5. Open the project solution files with Visual Studio 2022, change to Release x64 and build. 
+6. Open the project solution files with Visual Studio 2022, change to Release x64 and build. 
 
 ## Copyrights
 
@@ -44,6 +46,10 @@ You should have received a copy of the GNU Lesser General Public License along w
 
 ----------------------
 
+ *
+ * Magic Module Development Kit (MDK) v3.0
+ * Copyright (c) 2012-2026 Magic Music Visuals.  All rights reserved.
+ *
  * Magic Module Development Kit (MDK) v2.3
  * Copyright (c) 2012-2020 Color & Music, LLC.  All rights reserved.
  *
