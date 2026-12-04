@@ -71,15 +71,17 @@ If not, see [http://www.gnu.org/licenses/](http://www.gnu.org/licenses).
  \* of, or inability to use the MDK, your reliance on any content in the \
  \* MDK, or from the modification, alteration or complete discontinuance \
  \* of the MDK, even if Color & Music, LLC has been advised of the \
- \* possibility of such damages. \
+ \* possibility of such damages.
  
 ----------------------
 
 [NDI SDK](https://ndi.video/for-developers/ndi-sdk/)
 
-A license agreement is included with the Newtek SDK when you receive it after registration with NewTek.
-The SDK is used by you in accordance with the license you accepted by clicking “I accept” during installation. This license is available for review from the root of the SDK folder.
-Read the conditions carefully. You can include the NDI dlls as part of your own application, but the Newtek SDK and specfic SDK's which may be contained within it may not be re-distributed.
+A license agreement is included with the Newtek SDK when you receive it after registration with NewTek. \
+The SDK is used by you in accordance with the license you accepted by clicking “I accept” during installation.  \
+This license is available for review from the root of the SDK folder. Read the conditions carefully.  \
+You can include the NDI dlls as part of your own application, but the Newtek SDK and specfic SDK's  \
+which may be contained within it may not be re-distributed. \
 Your own EULA must cover the specific requirements of the NDI SDK EULA.
 
 ----------------------
