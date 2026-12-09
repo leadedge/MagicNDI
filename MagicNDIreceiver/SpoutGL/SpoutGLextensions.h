@@ -395,12 +395,9 @@ enum ExtLogLevel {
 #ifndef GL_ARRAY_BUFFER
 	#define GL_ARRAY_BUFFER					0x8892
 #endif
-
-// LJ DEBUG
 #ifndef GL_DYNAMIC_DRAW
 	#define GL_DYNAMIC_DRAW					0x88E8
 #endif
-
 #ifndef GL_PIXEL_PACK_BUFFER
 	#define GL_PIXEL_PACK_BUFFER			0x88EB
 #endif
@@ -612,7 +609,10 @@ enum ExtLogLevel {
 	#define GL_TEXTURE_BUFFER_SIZE         0x919E
 #endif
 
-// Shader extensions
+//----------------------------------
+// Shader definitions
+//----------------------------------
+
 #ifndef GL_SHADER_STORAGE_BARRIER_BIT
 	#define GL_SHADER_STORAGE_BARRIER_BIT    0x2000
 #endif
@@ -636,6 +636,15 @@ enum ExtLogLevel {
 #endif
 #ifndef GL_STATIC_COPY
 	#define GL_STATIC_COPY                   0x88E6
+#endif
+#ifndef GL_FRAGMENT_SHADER
+	#define GL_FRAGMENT_SHADER               0x8B30
+#endif
+#ifndef GL_VERTEX_SHADER
+	#define GL_VERTEX_SHADER                 0x8B31
+#endif
+#ifndef GL_COMPILE_STATUS
+	#define GL_COMPILE_STATUS                0x8B81
 #endif
 #ifndef GL_DEDICATED_MEMORY_OBJECT_EXT
 	#define GL_DEDICATED_MEMORY_OBJECT_EXT   0x9581
@@ -813,10 +822,9 @@ enum ExtLogLevel {
 	#define GL_NUM_EXTENSIONS 0x821D
 #endif
 
-// Definitions for PBO functions
+// Definitions for PBO and shader functions
 typedef ptrdiff_t GLsizeiptr;
 typedef ptrdiff_t GLintptr;
-
 
 //
 // ====================== EXTENSIONS ======================
@@ -936,9 +944,7 @@ extern glBlitFramebufferEXTPROC glBlitFramebufferEXT;
 	extern glDeleteBuffersPROC	glDeleteBuffers;
 	extern glBindBufferPROC		glBindBuffer;
 	extern glBufferDataPROC		glBufferData;
-	// LJ DEBUG
 	extern glBufferSubDataPROC	glBufferSubData;
-
 	extern glBufferStoragePROC	glBufferStorage;
 	extern glMapBufferPROC		glMapBuffer;
 	extern glMapBufferRangePROC	glMapBufferRange;
@@ -988,6 +994,14 @@ extern glBlitFramebufferEXTPROC glBlitFramebufferEXT;
 
 	typedef GLuint (APIENTRY* glCreateProgramPROC) (void);
 	typedef GLuint (APIENTRY* glCreateShaderPROC) (GLenum type);
+
+	typedef void   (APIENTRY* glGetShaderivPROC) (GLuint, GLenum, GLint*);
+	typedef void   (APIENTRY* glGenVertexArraysPROC) (GLsizei, GLuint*);
+	typedef void   (APIENTRY* glBindVertexArrayPROC) (GLuint);
+	typedef void   (APIENTRY* glVertexAttribPointerPROC) (GLuint, GLint, GLenum, GLboolean, GLsizei, const void*);
+	typedef void   (APIENTRY* glEnableVertexAttribArrayPROC) (GLuint);
+	typedef void   (APIENTRY* glDeleteVertexArraysPROC) (GLsizei, const GLuint*);
+
 	typedef void   (APIENTRY* glShaderSourcePROC) (GLuint shader, GLsizei count, const char* const* string, const GLint* length);
 	typedef void   (APIENTRY* glCompileShaderPROC) (GLuint shader);
 	typedef void   (APIENTRY* glAttachShaderPROC) (GLuint program, GLuint shader);
@@ -1011,6 +1025,14 @@ extern glBlitFramebufferEXTPROC glBlitFramebufferEXT;
 	extern glGetUniformLocationPROC glGetUniformLocation;
 	extern glCreateProgramPROC		glCreateProgram;
 	extern glCreateShaderPROC       glCreateShader;
+
+	extern glGetShaderivPROC				glGetShaderiv;
+	extern glGenVertexArraysPROC			glGenVertexArrays;
+	extern glBindVertexArrayPROC			glBindVertexArray;
+	extern glVertexAttribPointerPROC		glVertexAttribPointer;
+	extern glEnableVertexAttribArrayPROC	glEnableVertexAttribArray;
+	extern glDeleteVertexArraysPROC			glDeleteVertexArrays;
+
 	extern glShaderSourcePROC       glShaderSource;
 	extern glCompileShaderPROC      glCompileShader;
 	extern glAttachShaderPROC       glAttachShader;

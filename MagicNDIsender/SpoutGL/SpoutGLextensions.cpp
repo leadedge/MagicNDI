@@ -194,6 +194,14 @@ glGetInternalformativPROC glGetInternalformativ = NULL;
 #ifdef USE_COMPUTE_EXTENSIONS
 glCreateProgramPROC		 glCreateProgram    = NULL;
 glCreateShaderPROC       glCreateShader     = NULL;
+
+glGetShaderivPROC				glGetShaderiv				= NULL;
+glGenVertexArraysPROC			glGenVertexArrays			= NULL;
+glBindVertexArrayPROC			glBindVertexArray			= NULL;
+glVertexAttribPointerPROC		glVertexAttribPointer		= NULL;
+glEnableVertexAttribArrayPROC	glEnableVertexAttribArray	= NULL;
+glDeleteVertexArraysPROC		glDeleteVertexArrays		= NULL;
+
 glShaderSourcePROC       glShaderSource     = NULL;
 glCompileShaderPROC      glCompileShader    = NULL;
 glAttachShaderPROC       glAttachShader     = NULL;
@@ -579,6 +587,14 @@ bool loadComputeShaderExtensions()
 	// Compute shader extensions
 	glCreateProgram    = (glCreateProgramPROC)wglGetProcAddress("glCreateProgram");
 	glCreateShader     = (glCreateShaderPROC)wglGetProcAddress("glCreateShader");
+
+	glGetShaderiv				= (glGetShaderivPROC)wglGetProcAddress("glGetShaderiv");
+	glGenVertexArrays			= (glGenVertexArraysPROC)wglGetProcAddress("glGenVertexArrays");
+	glBindVertexArray			= (glBindVertexArrayPROC)wglGetProcAddress("glBindVertexArray");
+	glVertexAttribPointer		= (glVertexAttribPointerPROC)wglGetProcAddress("glVertexAttribPointer");
+	glEnableVertexAttribArray	= (glEnableVertexAttribArrayPROC)wglGetProcAddress("glEnableVertexAttribArray");
+	glDeleteVertexArrays		= (glDeleteVertexArraysPROC)wglGetProcAddress("glDeleteVertexArrays");
+
 	glShaderSource     = (glShaderSourcePROC)wglGetProcAddress("glShaderSource");
 	glCompileShader    = (glCompileShaderPROC)wglGetProcAddress("glCompileShader");
 	glAttachShader     = (glAttachShaderPROC)wglGetProcAddress("glAttachShader");
@@ -602,6 +618,14 @@ bool loadComputeShaderExtensions()
 	
 	if(glCreateProgram != NULL
 		&& glCreateShader != NULL
+
+		&& glGetShaderiv != NULL
+		&& glGenVertexArrays != NULL
+		&& glBindVertexArray != NULL
+		&& glVertexAttribPointer != NULL
+		&& glEnableVertexAttribArray != NULL
+		&& glDeleteVertexArrays != NULL
+
 		&& glShaderSource != NULL
 		&& glCompileShader != NULL
 		&& glAttachShader != NULL

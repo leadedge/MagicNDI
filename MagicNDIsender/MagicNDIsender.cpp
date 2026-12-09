@@ -122,6 +122,14 @@
 //				  Use updated SpoutGLextensions with #define standaloneExtensions
 //				  Rebuild both V3 and V2 versions for distribution
 //				  Version 1.027
+// 07.12.26		- Updated SpoutGLextensions with shader function pointers
+// 08.12.26		- FlipTexture
+//				    Explicitly bind the source framebuffer for reading
+// 				    Restore OpenGL state, fbo bindings and buffers
+//				  UnloadTexturePixels - correct NextPboIndex (also in SpoutGL.cpp)
+//				  Rebuild for V2 to use Magic MDK Version 2.3
+//				  Rebuild for V3 to use Magic MDK Version 3.0
+//				  Version 1.028
 //
 // =======================================================================================
 
@@ -134,12 +142,11 @@
 #pragma warning(disable : 26451) // Arithmetic overflow
 
 // Necessary for OpenGL
-// Spout is Windows only
+// Windows only
 #include <windows.h>
 #include <conio.h>
 #include <stdio.h>
 #include <gl/gl.h>
-#pragma comment(lib, "OpenGL32.Lib")
 
 #ifdef USE_MDK2
 #include "MagicModuleV2.h"
@@ -151,6 +158,8 @@
 #include "ofxNDIutils.h" // for SSE CopyImage function
 #include "SpoutGL\SpoutGLextensions.h" // Spout extensions (with standaloneExtensions define)
 #include "SpoutGL\YuvShaders.h" // Compute shaders
+
+#pragma comment(lib, "OpenGL32.Lib")
 
 // List for the fps combo box
 static char fpsCharList[40]{ "23.976\n24\n25\n29.970\n30\n50\n59.940\n60"};
@@ -166,14 +175,6 @@ static char fpsvalue[8]={"60"}; // Default
 
 // Number of parameters
 #define NumParams 6
-
-#ifndef GL_READ_FRAMEBUFFER_EXT
-#define GL_READ_FRAMEBUFFER_EXT 0x8CA8
-#endif
-
-#ifndef GL_DRAW_FRAMEBUFFER_EXT
-#define GL_DRAW_FRAMEBUFFER_EXT 0x8CA9
-#endif
 
 class MagicNDIsenderModule : public MagicModule
 {
@@ -193,13 +194,13 @@ public:
 		freopen_s(&pCout, "CONOUT$", "w", stdout);
 		printf("MagicNDIsender\n");
 		*/
-		
+
 		SenderName[0] = 0;
 		UserSenderName[0] = 0; // sender is created when the user enters a name
 		m_Width = 0;
 		m_Height = 0;
 		spout_buffer = nullptr;
-		m_fbo = 0;
+		m_fbo = 0; // used for fliptexture
 		m_glTexture = 0;
 		m_yuvTexture = 0;
 		bYUV = true;
@@ -267,10 +268,9 @@ public:
 
 	};
 
-
 	void drawAfter(MagicUserData *userData) {
 
-		if (userData->glState->currentFramebuffer > 0) {
+		if(userData->glState->currentFramebuffer > 0) {
 
 			// If there is no sender name yet, the sender cannot be created
 			if (!UserSenderName[0])
@@ -385,6 +385,7 @@ public:
 						m_frate_D = 1001;
 					}
 					else {
+						// Whole numbers 24, 25, 30, 50, 60
 						m_frate_N = (int)atof(fpsvalue);
 						m_frate_D = 1;
 					}
@@ -474,7 +475,7 @@ public:
 
 	const char *getHelpText() {
 
-		hlp = "  Magic NDI Sender - Vers 1.027\n"
+		hlp = "  Magic NDI Sender - Vers 1.028\n"
 			"  https://github.com/leadedge/MagicNDI\n"
 			"  Sends textures to NDI Receivers\n\n"
 			"    Sender : sender name\n"
@@ -486,16 +487,12 @@ public:
 			"  Importantly, if 'Clock video' and 'Fps' are\n"
 			"  both selected, Asynchronous sending should\n"
 			"  be used or Magic itself is clocked at this rate.\n\n"
-			"  Lynn Jarvis 2018-2026\n  https://spout.zeal.co \n"
+			"  Lynn Jarvis 2018-2027\n  https://spout.zeal.co \n"
 			"  ofxNDI Version ";
 		hlp += ofxNDIutils::GetVersion(); hlp += "\n";
-#ifdef USE_MDK2
-		hlp += "  For Magic MDK Version 2.3\n"
-		"  2012-2020 Color & Music, LLC.\n"
-#else
-		hlp += "  For Magic MDK Version 3.0\n"
+		hlp += "  For Magic MDK Version ";
+		hlp += std::to_string(GetMDKVersion()); hlp += "\n";
 		"  2012-2026 Magic Music Visuals.\n"
-#endif			   
 			   "  NDI https://ndi.video\n"
 			   "  Version : ";
 			  // Get NewTek library (dll) version number
@@ -540,6 +537,16 @@ protected:
 		if (HostFBO == 0)
 			return false;
 
+		// Save framebuffer bindings and buffer selections
+		GLint oldReadFBO = 0;
+		GLint oldDrawFBO = 0;
+		GLint oldReadBuffer = 0;
+		GLint oldDrawBuffer = 0;
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING_EXT, &oldReadFBO);
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING_EXT, &oldDrawFBO);
+		glGetIntegerv(GL_READ_BUFFER, &oldReadBuffer);
+		glGetIntegerv(GL_DRAW_BUFFER, &oldDrawBuffer);
+
 		// Create an fbo if not already
 		if (m_fbo == 0)
 			glGenFramebuffersEXT(1, &m_fbo);
@@ -556,7 +563,10 @@ protected:
 			InitTexture(m_glTexture, GL_RGBA, width, height);
 		}
 
-		// Host fbo is already bound for read
+		// Host fbo should already be bound for read
+		// Other Magic operations can change them before drawAfter().
+		// Explicitly bind the source framebuffer for reading
+		glBindFramebufferEXT(GL_READ_FRAMEBUFFER_EXT, HostFBO);
 
 		// Bind our local fbo for draw
 		glBindFramebufferEXT(GL_DRAW_FRAMEBUFFER_EXT, m_fbo);
@@ -575,15 +585,30 @@ protected:
 			return false;
 		}
 
-		// Set all pixels opaque
+		// Save current OpenGL state
+		GLboolean oldColorMask[4];
+		GLfloat oldClearColor[4];
+		glGetBooleanv(GL_COLOR_WRITEMASK, oldColorMask);
+		glGetFloatv(GL_COLOR_CLEAR_VALUE, oldClearColor);
+
+		// Set all fbo pixels opaque
 		glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, m_fbo);
 		glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0); // 1.0 for opaque
 		glClear(GL_COLOR_BUFFER_BIT);
 		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-		// restore the host fbo
-		glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, HostFBO);
+		// Restore original OpenGL state
+		glColorMask(oldColorMask[0], oldColorMask[1], oldColorMask[2], oldColorMask[3]);
+		glClearColor(oldClearColor[0], oldClearColor[1], oldClearColor[2], oldClearColor[3]);
+
+		// Restore framebuffer bindings
+		glBindFramebufferEXT(GL_READ_FRAMEBUFFER, oldReadFBO);
+		glBindFramebufferEXT(GL_DRAW_FRAMEBUFFER, oldDrawFBO);
+
+		// Restore buffer selections
+		glReadBuffer(oldReadBuffer);
+		glDrawBuffer(oldDrawBuffer);
 
 		return true;
 
@@ -605,7 +630,7 @@ protected:
 
 		void* pboMemory = nullptr;
 		PboIndex = (PboIndex + 1) % 3;
-		NextPboIndex = (PboIndex + 1) % 3;
+		NextPboIndex = (PboIndex + 2) % 3;
 
 		// Attach the texture to the fbo
 		glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, m_fbo);

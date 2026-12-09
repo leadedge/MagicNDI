@@ -9,7 +9,7 @@
 //
 //		Using the NDI SDK to send frames over a network https://ndi.video
 //		And send class files from ofxNDI Openframeworks addon https://github.com/leadedge/ofxNDI
-//		Copyright(C) 2018-2026 Lynn Jarvis https://spout.zeal.co/
+//		Copyright(C) 2018-2027 Lynn Jarvis https://spout.zeal.co/
 //
 // =======================================================================================
 //	This program is free software : you can redistribute it and/or modify
@@ -123,6 +123,11 @@
 //				  Use updated SpoutGLextensions with #define standaloneExtensions
 //				  Rebuild both V3 and V2 versions for distribution
 //				  Version 1.027
+// 07.12.26		- Updated SpoutGLextensions with shader function pointer
+//				  Rebuild for V2 to use Magic MDK Version 2.3
+//				  Rebuild for V3 to use Magic MDK Version 3.0
+//				  V3 draw using vao/vbo shaders
+//				  Version 1.028
 //
 // =======================================================================================
 
@@ -156,7 +161,6 @@
 #include <conio.h>
 #include <stdio.h>
 #include <gl/gl.h>
-#pragma comment(lib, "OpenGL32.Lib")
 
 #ifdef USE_MDK2
 #include "MagicModuleV2.h"
@@ -168,6 +172,8 @@
 #include "SpoutGL\SpoutGLextensions.h" // Spout extensions (with standaloneExtensions define)
 #include "SpoutGL\YuvShaders.h" // Compute shaders
 
+#pragma comment(lib, "OpenGL32.Lib")
+
 // Name list for the combo box
 static std::string senderList; // Name list to compare for changes
 static int nSenders = 0;
@@ -177,20 +183,11 @@ static bool bYUV = false; // YUV/RGBA preference
 yuvShaders shaders; // Compute shaders
 
 // Convenience definitions
-#ifdef USE_MDK2
-#define PARAM_SenderName  0
-#define PARAM_Aspect      1
-#define PARAM_Lowres      2
-#define PARAM_YUV         3
-// Number of parameters
-#define NumParams 4
-#else
 #define PARAM_SenderName  0
 #define PARAM_Lowres      1
 #define PARAM_YUV         2
 // Number of parameters
 #define NumParams 3
-#endif
 
 // For OpenGL
 #ifndef GL_CLAMP_TO_EDGE
@@ -204,12 +201,156 @@ class MagicNDIreceiverModule : public MagicModule
 	static const MagicModuleSettings settings;
 	static const MagicModuleParam params[NumParams];
 
+#ifndef USE_MDK2
+	// Global shader variables
+	GLuint vao = 0;
+	GLuint vbo = 0;
+	GLuint ShaderProgram = 0;
+
+	// Compiles one shader.
+	// Returns 0 and logs the error if compilation fails.
+	GLuint CompileShader(GLenum type, const char* source)
+	{
+		GLuint shader = glCreateShader(type);
+		glShaderSource(shader, 1, &source, nullptr);
+		glCompileShader(shader);
+
+		GLint success = GL_FALSE;
+		glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+
+		if (!success) {
+			GLint length = 0;
+			glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
+	        std::vector<char> log(length);
+		    glGetShaderInfoLog(shader, length, nullptr, log.data());
+	        printf("%s\n", log.data());
+			glDeleteShader(shader);
+			return 0;
+		}
+		return shader;
+	}
+
+	GLuint CreateShaderProgram() {
+		const char* vertexShaderSource = R"(
+			#version 330 core
+	        layout(location = 0) in vec2 position;
+		    layout(location = 1) in vec2 texCoord;
+	        out vec2 TexCoord;
+	        void main()
+		    {
+			    gl_Position = vec4(position, 0.0, 1.0);
+				TexCoord = texCoord;
+			}
+		)";
+
+		const char* fragmentShaderSource = R"(
+			#version 330 core
+	        in vec2 TexCoord;
+	        uniform sampler2D textureSampler;
+	        out vec4 FragColor;
+	        void main()
+		    {
+			    FragColor = texture(textureSampler, TexCoord);
+			}
+		)";
+
+		GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexShaderSource);
+		GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
+	    if (!vertexShader || !fragmentShader) {
+			if (vertexShader)
+				glDeleteShader(vertexShader);
+	        if (fragmentShader)
+		        glDeleteShader(fragmentShader);
+	        return 0;
+		}
+	    GLuint program = glCreateProgram();
+	    glAttachShader(program, vertexShader);
+		glAttachShader(program, fragmentShader);
+	    glLinkProgram(program);
+	    GLint success = GL_FALSE;
+		glGetProgramiv(program, GL_LINK_STATUS, &success);
+	    if (!success) {
+			GLint length = 0;
+			glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
+	        std::vector<char> log(length);
+		    glGetProgramInfoLog(program, length, nullptr, log.data());
+	        printf("%s\n", log.data());
+			glDeleteProgram(program);
+			program = 0;
+		}
+		glDeleteShader(vertexShader);
+		glDeleteShader(fragmentShader);
+
+		return program;
+	}
+
+	void InitializeQuad() {
+
+		struct Vertex {
+			GLfloat x, y;
+			GLfloat u, v;
+		};
+
+		static const Vertex vertices[] =
+		{
+			{ -1.0f, -1.0f, 0.0f, 1.0f }, // bottom left
+			{ -1.0f,  1.0f, 0.0f, 0.0f }, // top left
+			{  1.0f,  1.0f, 1.0f, 0.0f }, // top right
+			{  1.0f, -1.0f, 1.0f, 1.0f }  // bottom right
+		};
+
+		glGenVertexArrays(1, &vao);
+		glBindVertexArray(vao);
+
+		glGenBuffers(1, &vbo);
+		glBindBuffer(GL_ARRAY_BUFFER, vbo);
+
+		glBufferData(
+			GL_ARRAY_BUFFER,
+			sizeof(vertices),
+			vertices,
+			GL_STATIC_DRAW
+		);
+
+		// Position attribute (location 0)
+		glVertexAttribPointer(
+			0, 2, GL_FLOAT, GL_FALSE,
+			sizeof(Vertex),
+			(void*)offsetof(Vertex, x)
+		);
+		glEnableVertexAttribArray(0);
+
+		// Texture coordinate attribute (location 1)
+		glVertexAttribPointer(
+			1, 2, GL_FLOAT, GL_FALSE,
+			sizeof(Vertex),
+			(void*)offsetof(Vertex, u)
+		);
+		glEnableVertexAttribArray(1);
+
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		glBindVertexArray(0);
+
+	}
+
+	void InitializeRendering()
+	{
+		ShaderProgram = CreateShaderProgram();
+		if (!ShaderProgram)
+			return;
+	    glUseProgram(ShaderProgram);
+	    GLint samplerLocation = glGetUniformLocation(ShaderProgram, "textureSampler");
+	    glUniform1i(samplerLocation, 0);
+	    glUseProgram(0);
+	    InitializeQuad();  // VAO and VBO initialization
+	}
+#endif
+
 public:
 
 	MagicNDIreceiverModule() {
 
 		/*
-		// For debugging
 		// Console window so printf works
 		FILE* pCout;
 		AllocConsole();
@@ -217,6 +358,10 @@ public:
 		printf("MagicNDIreceiver\n");
 		*/
 
+#ifndef USE_MDK2
+		vao = 0;
+		vbo = 0;
+#endif
 		spout_buffer = nullptr;
 		senderName = "";
 		startName = "";
@@ -227,9 +372,6 @@ public:
 		bInitialized = false; // not initialized yet
 		bStarted = false; // not started yet
 		bNewContext = false; // no OpenGL context yet
-#ifdef USE_MDK2
-		bAspect = false; // do not preserve aspect ratio of received texture in draw
-#endif
 		bLowres = false; // do not use low bandwidth receiving mode
 		bYUV = false; // Prefer BGRA by default
 		hlp.reserve(1024); // reserve instead of allocate on the stack
@@ -254,10 +396,16 @@ public:
 	
 	virtual void glInit(MagicUserData *userData) {
 
-		// Load Spout extensions instead of using Glee
+		// Load GL function pointers here
+		// Use Spout extensions instead of using Glee
 		loadGLextensions();
 
 		bNewContext = true; // New OpenGL context
+
+#ifndef USE_MDK2
+		// Initialize the shader
+		InitializeRendering();
+#endif
 
 		// Make sure there is a valid texture to draw in case of scene change.
 		if (senderWidth > 0 && senderHeight > 0) {
@@ -275,14 +423,25 @@ public:
 	};
 	
 	virtual void glClose() {
+
 		// Close the NDI receiver
 		// and release receiving buffer and texture
 		ReleaseNDIreceiver();
+
+#ifndef USE_MDK2
+		// Delete shader resources
+		if (ShaderProgram) glDeleteProgram(ShaderProgram);
+		if (vbo) glDeleteBuffers(1, &vbo);
+		if (vao) glDeleteVertexArrays(1, &vao);
+		ShaderProgram = 0;
+		vbo = 0;
+		vao = 0;
+#endif
+
 	};
 
 	void drawBefore(MagicUserData *userData) {
 
-		
 		unsigned int width = 0;
 		unsigned int height = 0;
 		int nsenders = 0;
@@ -412,19 +571,18 @@ public:
 
 				}
 
-				// Could check for Metadata or Audio here if receiveimage fails.
+				// Could check here for Metadata or Audio if receiveimage fails.
 				// Otherwise the connection could be down so draw the current texture 
 				// and keep waiting for it to come back.
 				if (senderWidth > 0 && senderHeight > 0 && myTexture > 0) {
-#ifdef USE_MDK2
+				#ifdef USE_MDK2
 					DrawReceivedTexture(myTexture, GL_TEXTURE_2D,
 						senderWidth, senderHeight,
 						userData->glState->viewportWidth,
 						userData->glState->viewportHeight);
-#else
-					DrawReceivedTexture(myTexture, GL_TEXTURE_2D,
-						senderWidth, senderHeight);
-#endif
+				#else
+					DrawReceivedTexture(myTexture, GL_TEXTURE_2D);
+				#endif
 				}
 
 			}
@@ -488,13 +646,6 @@ public:
 			}
 			break;
 
-#ifdef USE_MDK2
-		// Aspect preserve
-		case PARAM_Aspect:
-			bAspect = (iValue == 1);
-			break;
-#endif
-
 		// Low bandwidth
 		case PARAM_Lowres:
 			if (iValue != (int)bLowres) {
@@ -544,30 +695,19 @@ public:
 	const char *getHelpText() {
 
 		hlp =
-			"  Magic NDI Receiver - Vers 1.027\n"
+			"  Magic NDI Receiver - Vers 1.028\n"
 			"  https://github.com/leadedge/MagicNDI\n"
 			"  Receives textures from NDI Senders\n\n"
 			"    Sender name : select sender.\n"
-#ifdef USE_MDK2
-			"    Aspect : preserve sender aspect ratio. Instead of \n"
-			"      drawing to the size of the window. It has no effect if\n"
-			"      Window > Magic window options > Graphics resolution\n"
-			"      is set to the same aspect ratio\n"
-#endif
 			"    Low bandwidth : low resolution receiving mode.\n"
 			"      A medium quality stream that takes almost no bandwidth\n"
 			"      normally about 640 pixels on the longest side.\n"
 			"    YUV : Set to prefer YUV or BGRA data (default BGRA)\n\n"
-			"  Lynn Jarvis 2018-2026\n  https://spout.zeal.co \n"
+			"  Lynn Jarvis 2018-2027\n  https://spout.zeal.co \n"
 			"  ofxNDI Version ";
 		hlp += ofxNDIutils::GetVersion(); hlp += "\n";
-#ifdef USE_MDK2
-		hlp += "  For Magic MDK Version 2.3\n"
-		"  2012-2020 Color & Music, LLC.\n"
-#else
 		hlp += "  For Magic MDK Version 3.0\n"
 		"  2012-2026 Magic Music Visuals.\n"
-#endif			   
 			"  NDI https://ndi.video\n"
 			"  Version : ";
 		// Get NewTek library (dll) version number
@@ -594,9 +734,6 @@ protected:
 
 	bool bInitialized; // NDI is initialized
 	bool bStarted; // module has started
-#ifdef USE_MDK2
-	bool bAspect; // preserve aspect ratio
-#endif
 	bool bNewContext; // glInit has been called
 	bool bLowres; // low bandwidth receiving mode
 	std::string hlp; // Help text
@@ -668,21 +805,10 @@ protected:
 		float vx = (float)viewportWidth / (float)viewportHeight;
 		float vy = 1.0;
 
-		// Preserve image aspect ratio for draw
-		if (bAspect) {
-			if (image_aspect > vp_aspect) {
-				// Calculate the offset in Y
-				vy = (float)height / (float)width;
-				// Adjust to the viewport aspect ratio
-				vy = vy * vp_aspect;
-			}
-			else {
-				// Otherwise adjust the horizontal
-				vx = (float)width / (float)height;
-			}
-		}
+		// Adjust the horizontal
+		vx = (float)width / (float)height;
 
-		// Invert the texture coords from DirectX to OpenGL
+		// Invert the texture coords
 		GLfloat tc[] = {
 			0.0, 1.0,
 			0.0, 0.0,
@@ -714,50 +840,30 @@ protected:
 		glDisable(TextureTarget);
 		glPopMatrix();
 	}
-};
 #else
-	void DrawReceivedTexture(GLuint TextureID, GLuint TextureTarget,
-		unsigned int width, unsigned int height)
+	void DrawReceivedTexture(GLuint TextureID, GLuint TextureTarget)
 	{
+		if (!ShaderProgram || !vao || !vbo || !TextureID)
+			return;
 
-		// Invert the texture coords from DirectX to OpenGL
-		GLfloat tc[] = {
-			0.0, 1.0,
-			0.0, 0.0,
-			1.0, 0.0,
-			1.0, 1.0 };
-
-		// Always fit to the viewport
-		float vx = 1.0;
-		float vy = 1.0;
-		GLfloat verts[] = {
-			-vx,  -vy,   // bottom left
-			-vx,   vy,   // top left
-			 vx,   vy,   // top right
-			 vx,  -vy }; // bottom right
-
-		glPushMatrix();
-
-		glColor4f(1.f, 1.f, 1.f, 1.f);
-
-		glEnable(TextureTarget);
+		glUseProgram(ShaderProgram);
+		// Select texture unit 0
+		glActiveTexture(GL_TEXTURE0);
+		// Bind the current frame texture
 		glBindTexture(TextureTarget, TextureID);
-
-		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-		glTexCoordPointer(2, GL_FLOAT, 0, tc);
-		glEnableClientState(GL_VERTEX_ARRAY);
-		glVertexPointer(2, GL_FLOAT, 0, verts);
+		// Bind geometry
+		glBindVertexArray(vao);
+		// Draw the quad
 		glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
-		glDisableClientState(GL_VERTEX_ARRAY);
-		glDisableClientState(GL_TEXTURE_COORD_ARRAY);
-
+		// Cleanup
+		glBindVertexArray(0);
 		glBindTexture(TextureTarget, 0);
-		glDisable(TextureTarget);
-		glPopMatrix();
+		glUseProgram(0);
+
 	}
-};
 #endif
 
+};
 
 MagicModule *CreateInstance() {
 	return new MagicNDIreceiverModule();
@@ -772,9 +878,6 @@ const MagicModuleSettings MagicNDIreceiverModule::settings = MagicModuleSettings
 const MagicModuleParam MagicNDIreceiverModule::params[NumParams] = {
 
 	MagicModuleParam("Sender", NULL, NULL, NULL, MVT_STRING, MWT_COMBOBOX, true, "The NDI sender name", senderCharList),
-#ifdef USE_MDK2
-	MagicModuleParam("Aspect", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, "Preserve sender aspect ratio instead of drawing to the size of the window. It has no effect if the Magic window has the same aspect ratio"),
-#endif
 	MagicModuleParam("Low bandwidth", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, true, 
 	"Activate low bandwidth receiving mode. This is a medium quality stream that takes almost no bandwidth. Normally about 640 pixels on the longest side"),
 	MagicModuleParam("YUV", "0", "0", "1", MVT_BOOL, MWT_TOGGLEBUTTON, false, "Receive YUV or RGBA data\n"

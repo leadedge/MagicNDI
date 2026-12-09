@@ -132,7 +132,8 @@
       <SubSystem>Windows</SubSystem>
     </Link>
     <PostBuildEvent>
-      <Command>copy /y /v "D:\OPENFRAMEWORKS100VS\apps\myApps\MagicNDIreceiver\Debug\MagicNDIreceiver.dll" "D:\FREEFRAMEGL\x64\"</Command>
+      <Command>copy /y /v "D:\OPENFRAMEWORKS123_VS2022\apps\myApps\MagicNDIreceiver\Debug\MagicNDIreceiver.dll" "D:\FREEFRAMEGL\x64\"
+</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
