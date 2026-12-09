@@ -126,8 +126,7 @@
 // 08.12.26		- FlipTexture
 //				    Explicitly bind the source framebuffer for reading
 // 				    Restore OpenGL state, fbo bindings and buffers
-//				  UnloadTexturePixels - correct NextPboIndex (also in SpoutGL.cpp)
-//				  Rebuild for V2 to use Magic MDK Version 2.3
+// 09.12.26		- Rebuild for V2 to use Magic MDK Version 2.3
 //				  Rebuild for V3 to use Magic MDK Version 3.0
 //				  Version 1.028
 //
@@ -630,7 +629,7 @@ protected:
 
 		void* pboMemory = nullptr;
 		PboIndex = (PboIndex + 1) % 3;
-		NextPboIndex = (PboIndex + 2) % 3;
+		NextPboIndex = (PboIndex + 1) % 3;
 
 		// Attach the texture to the fbo
 		glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, m_fbo);
